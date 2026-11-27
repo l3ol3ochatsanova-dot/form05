@@ -152,7 +152,7 @@
     <div><label>เลือกแผนก:</label>
       <select id="deptSel" class="minisel" onchange="pickDept(this.value)">
         <option value="">▼ เลือกแผนก</option>
-        <option>หถน1-ส.</option><option>หถน2-ส.</option><option>หถน3-ส.</option><option>หถน4-ส.</option><option>หรล5-ส.</option><option>หรน3-ส.</option><option>หทน-ส.</option>
+        <option>หถน1-ส.</option><option>หถน2-ส.</option><option>หถน3-ส.</option><option>หถน4-ส.</option><option>หรล5-ส.</option><option>หรน3-ส.</option><option>หทน-ส.</option><option>หปลน-ส.</option>
       </select>
     </div>
     <div><label>เลือกกรุ๊บทำงาน:</label>
@@ -928,7 +928,7 @@ var DEPARTMENTS = {
       {name:'นายเอกชน เรืองสุขสุด', id:'597441', pos:'ช.6'},
       {name:'นายนพดล โปธาพันธ์', id:'598411', pos:'ช.3'},
       {name:'นายนทีกานต์ สุขโชติ', id:'592997', pos:'ช.6'},
-      {name:'นายจักริน อินทร์สะอาด', id:'575187', pos:'ช.7'},
+      {name:'นายจักริน อินทร์สะอาด', id:'575178', pos:'ช.7'},
       {name:'นายธงชัย กุยมา', id:'590089', pos:'ช.7'},
       {name:'นายอนุชิต สิงห์ดี', id:'591402', pos:'ช.6'},
       {name:'ว่าที่ ร.ต.ณภัทรวัฒน์ วัฒน์ธีรหิรัญ', id:'591310', pos:'ช.6'},
@@ -1056,17 +1056,24 @@ var DEPARTMENTS = {
   },
   'หทน-ส.': {
     div:'กทฟ-ส.', sec:'อหส.', tel:'', zoneFirst:'หถน4-ส.', autoGroup:true,
-    egatDefault:{name:'นายจักริน อินทร์สะอาด', id:'575187', pos:'ช.7'},
+    egatDefault:{name:'นายจักริน อินทร์สะอาด', id:'575178', pos:'ช.7'},
     workers:[
       {name:'นายจำรัส ยามเย็น', id:'510793', pos:'วศ.8'},
-      {name:'นายจักริน อินทร์สะอาด', id:'575187', pos:'ช.7'},
+      {name:'นายจักริน อินทร์สะอาด', id:'575178', pos:'ช.7'},
       {name:'นายธนวัฒน์ ติ๊บปาละ', id:'598384', pos:'ช.3'}
     ],
     groups:{
       'หทน-ส. (ทั้งแผนก)':['นายจำรัส ยามเย็น','นายจักริน อินทร์สะอาด','นายธนวัฒน์ ติ๊บปาละ']
     },
-    groupEgat:{'หทน-ส. (ทั้งแผนก)':{name:'นายจักริน อินทร์สะอาด',id:'575187',pos:'ช.7'}},
+    groupEgat:{'หทน-ส. (ทั้งแผนก)':{name:'นายจักริน อินทร์สะอาด',id:'575178',pos:'ช.7'}},
     groupCtrl:{'หทน-ส. (ทั้งแผนก)':{name:'นายจำรัส ยามเย็น',id:'510793',pos:'วศ.8'}},
+    stations:[], auth:{}, authPos:{}, authPosName:{}
+  },
+  'หปลน-ส.': {
+    div:'', sec:'', tel:'0885894364',
+    egatDefault:{},
+    workers:[ {name:'นายอริยะ ลายกาญจนไพบูลย์', id:'476951', pos:''} ],
+    groups:{}, groupEgat:{}, groupCtrl:{},
     stations:[], auth:{}, authPos:{}, authPosName:{}
   },
   'หรล5-ส.': {
@@ -1608,6 +1615,85 @@ document.addEventListener('change', syncF008);
   }
   window.__enhanceSig=enhance;
   enhance();
+})();
+</script>
+<style>
+.acbox{position:absolute;z-index:9999;background:#fff;border:1px solid #6a8fc0;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:260px;overflow:auto;font-size:14px;min-width:260px;font-family:inherit}
+.acbox div{padding:8px 10px;cursor:pointer;border-bottom:1px solid #eef}
+.acbox div:last-child{border-bottom:0}
+.acbox div:hover,.acbox div.on{background:#e6f0ff}
+.acbox small{color:#5a6b80;margin-left:4px}
+@media print{.acbox{display:none!important}}
+</style>
+<script>
+/* ค้นหาชื่อพนักงานทุกแผนก: พิมพ์ในช่องชื่อ (ตาราง ข้อ 9 / กรอบ 1 / กรอบ 3) แล้วเลือกจากรายการ */
+(function(){
+  var ALL=null, box=null, cur=null, items=[], sel=-1;
+  function people(){
+    var out=[], seen={};
+    Object.keys(DEPARTMENTS).forEach(function(dc){
+      var d=DEPARTMENTS[dc];
+      (d.workers||[]).forEach(function(w){
+        var k=w.name+'|'+w.id+'|'+dc; if(seen[k]) return; seen[k]=1;
+        out.push({name:w.name,id:w.id,pos:w.pos,unit:dc,div:d.div||'',sec:d.sec||'',tel:d.tel||''});
+      });
+    });
+    return out;
+  }
+  function norm(s){ return (s||'').replace(/^(นางสาว|นาย|นาง|ว่าที่\s*ร\.ต\.)\s*/,'').replace(/\s+/g,'').toLowerCase(); }
+  function close(){ if(box){ box.remove(); box=null; } items=[]; sel=-1; }
+  function pick(p){
+    var el=cur; if(!el) return;
+    if(el.classList.contains('rn')){
+      var i=+el.getAttribute('data-r'); setRow(i,p);
+      var np=cellInput('.np',i); if(np) np.value='';
+      updateCount();
+    } else {
+      var pre=el.getAttribute('data-k')==='ctl_name'?'ctl':'egat';
+      setVal(pre+'_name',p.name); setVal(pre+'_id',p.id); setVal(pre+'_pos',p.pos);
+      setVal(pre+'_dept',p.unit); setVal(pre+'_div',p.div); setVal(pre+'_sec',p.sec);
+      if(p.tel) setVal(pre+'_tel',p.tel);
+      if(pre==='ctl'){ if(typeof syncController==='function') syncController(); }
+      else { if(typeof syncReq==='function') syncReq(); }
+    }
+    close(); if(typeof toast==='function') toast('เลือก '+p.name+' ('+p.unit+')');
+  }
+  function show(el){
+    if(!ALL) ALL=people();
+    close(); cur=el;
+    var q=norm(el.value); if(!q) return;
+    items=ALL.filter(function(p){ return norm(p.name).indexOf(q)>=0 || (p.id && p.id.indexOf(q)===0); }).slice(0,12);
+    if(!items.length) return;
+    box=document.createElement('div'); box.className='acbox noprint';
+    items.forEach(function(p){
+      var d=document.createElement('div');
+      d.innerHTML=p.name+'<small>'+[p.pos,p.unit,p.id].filter(Boolean).join(' · ')+'</small>';
+      d.addEventListener('pointerdown',function(e){ e.preventDefault(); pick(p); });
+      box.appendChild(d);
+    });
+    var r=el.getBoundingClientRect();
+    box.style.left=(r.left+window.scrollX)+'px';
+    box.style.top=(r.bottom+window.scrollY+2)+'px';
+    box.style.minWidth=Math.max(260,r.width)+'px';
+    document.body.appendChild(box);
+  }
+  function target(t){
+    if(!t||t.tagName!=='INPUT') return null;
+    if(t.classList.contains('rn')) return t;
+    var k=t.getAttribute('data-k'); return (k==='ctl_name'||k==='egat_name')?t:null;
+  }
+  document.addEventListener('input',function(e){ var t=target(e.target); if(t) show(t); },true);
+  document.addEventListener('keydown',function(e){
+    if(!box) return; var ch=box.children;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault(); if(sel>=0) ch[sel].classList.remove('on');
+      sel=(sel+(e.key==='ArrowDown'?1:-1)+ch.length)%ch.length;
+      ch[sel].classList.add('on'); ch[sel].scrollIntoView({block:'nearest'});
+    } else if(e.key==='Enter' && (sel>=0||items.length===1)){ e.preventDefault(); pick(items[sel>=0?sel:0]); }
+    else if(e.key==='Escape'){ close(); }
+  },true);
+  document.addEventListener('focusout',function(e){ if(target(e.target)) setTimeout(close,200); },true);
+  window.addEventListener('resize',close);
 })();
 </script>
 </body>
