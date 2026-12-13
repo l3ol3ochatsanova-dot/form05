@@ -970,7 +970,7 @@ var DEPARTMENTS = {
     authPosName:{'นายชัยวัฒน์ สมโน':'ทนท.หน. สฟ.พะเยา','นายศุภกฤษฏิ์ อายุมั่น':'ทนท.หน. สฟ.ลำพูน 3','นายเอกชัย อินต๊ะศรี':'ทนท.หน. สฟ.ลำพูน 3','นายสุทิชา ต้าวอินท์':'ทนท.หน. สฟ.ลำพูน 3'}
   },
   'หถน2-ส.': {
-    div:'กถน-ส.', sec:'อปน.', tel:'0827816390',
+    div:'กถน-ส.', sec:'อปน.', tel:'',
     egatDefault:{name:'นายเอกลักษณ์ ใจดี', id:'595016', pos:'ช.6'},
     workers:[
       {name:'นายมาโนช ศะศิธร', id:'590205', pos:'ช.7'},
@@ -1070,7 +1070,7 @@ var DEPARTMENTS = {
     stations:[], auth:{}, authPos:{}, authPosName:{}
   },
   'หปลน-ส.': {
-    div:'', sec:'', tel:'0885894364',
+    div:'', sec:'', tel:'',
     egatDefault:{},
     workers:[ {name:'นายอริยะ ลายกาญจนไพบูลย์', id:'476951', pos:''} ],
     groups:{}, groupEgat:{}, groupCtrl:{},
@@ -1664,7 +1664,7 @@ document.addEventListener('change', syncF008);
       var pre=el.getAttribute('data-k')==='ctl_name'?'ctl':'egat';
       setVal(pre+'_name',p.name); setVal(pre+'_id',p.id); setVal(pre+'_pos',p.pos);
       setVal(pre+'_dept',p.unit); setVal(pre+'_div',p.div); setVal(pre+'_sec',p.sec);
-      if(p.tel) setVal(pre+'_tel',p.tel);
+      setVal(pre+'_tel',p.tel||'');
       if(pre==='ctl'){ if(typeof syncController==='function') syncController(); }
       else { if(typeof syncReq==='function') syncReq(); }
     }
