@@ -1358,11 +1358,11 @@ function pickGroup(g){
   names.forEach(function(nm,i){ var w=byName[nm]; if(w) setRow(i,w); });
   updateCount();
   var lead=GROUP_EGAT[g];
-  if(lead){ setVal('egat_name',lead.name); setVal('egat_id',lead.id); setVal('egat_pos',lead.pos); setVal('egat_tel',personTel(lead.id,(DEPARTMENTS[CUR_DEPT]||{}).tel)); }
+  if(lead){ setVal('egat_name',lead.name); setVal('egat_id',lead.id); setVal('egat_pos',lead.pos); applyPersonTel('egat_tel',lead.id,(DEPARTMENTS[CUR_DEPT]||{}).tel); }
   syncReq();
   // ข้อ 3 ผู้ควบคุมงาน ตามกรุ๊บ
   var ctrl=GROUP_CTRL[g]; var dd=DEPARTMENTS[CUR_DEPT]||{};
-  if(ctrl){ setVal('ctl_name',ctrl.name); setVal('ctl_id',ctrl.id); setVal('ctl_pos',ctrl.pos); setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); setVal('ctl_tel',personTel(ctrl.id,dd.tel)); syncController(); }
+  if(ctrl){ setVal('ctl_name',ctrl.name); setVal('ctl_id',ctrl.id); setVal('ctl_pos',ctrl.pos); setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); applyPersonTel('ctl_tel',ctrl.id,''); syncController(); }
   // จำกัดช่อง "เลือกผู้ปฏิบัติงาน" (กรอบ 1) ให้เหลือเฉพาะรายชื่อในกรุ๊บนี้
   var idxByName={}; WORKERS.forEach(function(w,i){ idxByName[w.name]=i; });
   var _grpOpts=names.map(function(nm){ var i=idxByName[nm]; if(i==null) return ''; var w=WORKERS[i]; return '<option value="'+i+'">'+nm+' ('+w.pos+')</option>'; }).join('');
@@ -1379,6 +1379,13 @@ function personTel(id,fallback){
   var t=''; Object.keys(DEPARTMENTS).some(function(dc){ return (DEPARTMENTS[dc].workers||[]).some(function(w){ if(w.id===id && w.tel){ t=w.tel; return true; } }); });
   return t||fallback||'';
 }
+function isPersonalTel(v){ if(!v) return false; return Object.keys(DEPARTMENTS).some(function(dc){ return (DEPARTMENTS[dc].workers||[]).some(function(w){ return w.tel && w.tel===v; }); }); }
+/* มีเบอร์ส่วนตัว → ใส่เบอร์นั้น / ไม่มี → คงพฤติกรรมเดิม (ล้างเฉพาะกรณีช่องยังค้างเบอร์ส่วนตัวของคนก่อน) */
+function applyPersonTel(key,id,oldVal){
+  var t=personTel(id,'');
+  if(t){ setVal(key,t); return; }
+  if(isPersonalTel(getVal(key))) setVal(key,oldVal||'');
+}
 function pickPerson(idx){
   if(idx==='') return;
   var w=WORKERS[idx]; if(!w) return;
@@ -1389,7 +1396,7 @@ function pickPerson(idx){
   syncReq();
   // กรอบ 3 : ผู้ควบคุมงาน (คนเดียวกัน)
   setVal('ctl_name',w.name); setVal('ctl_id',w.id); setVal('ctl_pos',w.pos);
-  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); setVal('ctl_tel',personTel(w.id,dd.tel));
+  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); applyPersonTel('ctl_tel',w.id,'');
   syncController();
   toast('เลือก '+w.name+' — เติมกรอบ 1 (ผู้ขออนุญาต) และกรอบ 3 (ผู้ควบคุมงาน)');
 }
@@ -1400,7 +1407,7 @@ function pickCtlPerson(idx){
   var w=WORKERS[idx]; if(!w) return;
   var dd=DEPARTMENTS[CUR_DEPT]||{};
   setVal('ctl_name',w.name); setVal('ctl_id',w.id); setVal('ctl_pos',w.pos);
-  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); setVal('ctl_tel',personTel(w.id,dd.tel));
+  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); applyPersonTel('ctl_tel',w.id,'');
   syncController();
   toast('เลือกผู้ควบคุมงาน '+w.name);
 }
