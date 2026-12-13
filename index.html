@@ -977,7 +977,7 @@ var DEPARTMENTS = {
       {name:'นายกลวัชร มณเฑียรชัย', id:'598806', pos:'ช.3'},
       {name:'นายเจนภพ โพธิหม่อง', id:'599071', pos:'ช.3'},
       {name:'นายปกป้อง สงข์ขำ', id:'599485', pos:'ช.3'},
-      {name:'นายพิชิต วันทอง', id:'595015', pos:'ช.6'},
+      {name:'นายพิชิต วันทอง', id:'595015', pos:'ช.6', tel:'098-519-4159'},
       {name:'นายกิตติพงศ์ เหลืองสุรภีสกุล', id:'591730', pos:'ช.6'},
       {name:'นายจรัญ แช่มชื่น', id:'596837', pos:'ช.5'},
       {name:'นายกษิดิศ เรืองเดช', id:'599397', pos:'ช.3'},
@@ -1009,14 +1009,14 @@ var DEPARTMENTS = {
     },
     groupEgat:{
       'SMU-NS1':{name:'นายมาโนช ศะศิธร', id:'590205', pos:'ช.7'},
-      'SMU-NS2':{name:'นายพิชิต วันทอง', id:'595015', pos:'ช.6'},
+      'SMU-NS2':{name:'นายพิชิต วันทอง', id:'595015', pos:'ช.6', tel:'098-519-4159'},
       'SMU-LS':{name:'นายเอกลักษณ์ ใจดี', id:'595016', pos:'ช.6'},
       'KLWS':{name:'นายรัตนะ ศรีษะเกตุ', id:'543179', pos:'ช.8'},
       'ส่วนกลางแผนก':{name:'นายรัฐภูมิ บุญพลอย', id:'595031', pos:'วศ.7'}
     },
     groupCtrl:{
       'SMU-NS1':{name:'นายมาโนช ศะศิธร', id:'590205', pos:'ช.7'},
-      'SMU-NS2':{name:'นายพิชิต วันทอง', id:'595015', pos:'ช.6'},
+      'SMU-NS2':{name:'นายพิชิต วันทอง', id:'595015', pos:'ช.6', tel:'098-519-4159'},
       'SMU-LS':{name:'นายเอกลักษณ์ ใจดี', id:'595016', pos:'ช.6'},
       'KLWS':{name:'นายรัตนะ ศรีษะเกตุ', id:'543179', pos:'ช.8'},
       'ส่วนกลางแผนก':{name:'นายรัฐภูมิ บุญพลอย', id:'595031', pos:'วศ.7'}
@@ -1358,11 +1358,11 @@ function pickGroup(g){
   names.forEach(function(nm,i){ var w=byName[nm]; if(w) setRow(i,w); });
   updateCount();
   var lead=GROUP_EGAT[g];
-  if(lead){ setVal('egat_name',lead.name); setVal('egat_id',lead.id); setVal('egat_pos',lead.pos); }
+  if(lead){ setVal('egat_name',lead.name); setVal('egat_id',lead.id); setVal('egat_pos',lead.pos); setVal('egat_tel',personTel(lead.id,(DEPARTMENTS[CUR_DEPT]||{}).tel)); }
   syncReq();
   // ข้อ 3 ผู้ควบคุมงาน ตามกรุ๊บ
   var ctrl=GROUP_CTRL[g]; var dd=DEPARTMENTS[CUR_DEPT]||{};
-  if(ctrl){ setVal('ctl_name',ctrl.name); setVal('ctl_id',ctrl.id); setVal('ctl_pos',ctrl.pos); setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); syncController(); }
+  if(ctrl){ setVal('ctl_name',ctrl.name); setVal('ctl_id',ctrl.id); setVal('ctl_pos',ctrl.pos); setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); setVal('ctl_tel',personTel(ctrl.id,dd.tel)); syncController(); }
   // จำกัดช่อง "เลือกผู้ปฏิบัติงาน" (กรอบ 1) ให้เหลือเฉพาะรายชื่อในกรุ๊บนี้
   var idxByName={}; WORKERS.forEach(function(w,i){ idxByName[w.name]=i; });
   var _grpOpts=names.map(function(nm){ var i=idxByName[nm]; if(i==null) return ''; var w=WORKERS[i]; return '<option value="'+i+'">'+nm+' ('+w.pos+')</option>'; }).join('');
@@ -1374,17 +1374,22 @@ function pickGroup(g){
 }
 
 /* ============ เลือกผู้ปฏิบัติงาน (กรอบ 1) → เติมกรอบ 1 + กรอบ 3 เป็นคนเดียวกัน ============ */
+/* เบอร์โทรรายบุคคล (ถ้ามี tel ในรายชื่อ) — ไม่มีใช้เบอร์แผนก */
+function personTel(id,fallback){
+  var t=''; Object.keys(DEPARTMENTS).some(function(dc){ return (DEPARTMENTS[dc].workers||[]).some(function(w){ if(w.id===id && w.tel){ t=w.tel; return true; } }); });
+  return t||fallback||'';
+}
 function pickPerson(idx){
   if(idx==='') return;
   var w=WORKERS[idx]; if(!w) return;
   var dd=DEPARTMENTS[CUR_DEPT]||{};
   // กรอบ 1 : ผู้ขออนุญาต
   setVal('egat_name',w.name); setVal('egat_id',w.id); setVal('egat_pos',w.pos);
-  setVal('egat_dept',CUR_DEPT); setVal('egat_div',dd.div||''); setVal('egat_sec',dd.sec||''); setVal('egat_tel',dd.tel||'');
+  setVal('egat_dept',CUR_DEPT); setVal('egat_div',dd.div||''); setVal('egat_sec',dd.sec||''); setVal('egat_tel',personTel(w.id,dd.tel));
   syncReq();
   // กรอบ 3 : ผู้ควบคุมงาน (คนเดียวกัน)
   setVal('ctl_name',w.name); setVal('ctl_id',w.id); setVal('ctl_pos',w.pos);
-  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||'');
+  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); setVal('ctl_tel',personTel(w.id,dd.tel));
   syncController();
   toast('เลือก '+w.name+' — เติมกรอบ 1 (ผู้ขออนุญาต) และกรอบ 3 (ผู้ควบคุมงาน)');
 }
@@ -1395,7 +1400,7 @@ function pickCtlPerson(idx){
   var w=WORKERS[idx]; if(!w) return;
   var dd=DEPARTMENTS[CUR_DEPT]||{};
   setVal('ctl_name',w.name); setVal('ctl_id',w.id); setVal('ctl_pos',w.pos);
-  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||'');
+  setVal('ctl_dept',CUR_DEPT); setVal('ctl_div',dd.div||''); setVal('ctl_sec',dd.sec||''); setVal('ctl_tel',personTel(w.id,dd.tel));
   syncController();
   toast('เลือกผู้ควบคุมงาน '+w.name);
 }
@@ -1635,7 +1640,7 @@ document.addEventListener('change', syncF008);
       var d=DEPARTMENTS[dc];
       (d.workers||[]).forEach(function(w){
         var k=w.name+'|'+w.id+'|'+dc; if(seen[k]) return; seen[k]=1;
-        out.push({name:w.name,id:w.id,pos:w.pos,unit:dc,div:d.div||'',sec:d.sec||'',tel:d.tel||''});
+        out.push({name:w.name,id:w.id,pos:w.pos,unit:dc,div:d.div||'',sec:d.sec||'',tel:w.tel||d.tel||''});
       });
     });
     return out;
